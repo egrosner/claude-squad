@@ -22,8 +22,9 @@ const (
 
 	KeyCheckout
 	KeyResume
-	KeyPrompt // New key for entering a prompt
-	KeyHelp   // Key for showing help screen
+	KeyPrompt              // New key for entering a prompt
+	KeyNewYolo             // New instance with --dangerously-skip-permissions
+	KeyHelp                // Key for showing help screen
 
 	// Diff keybindings
 	KeyShiftUp
@@ -39,6 +40,7 @@ var GlobalKeyStringsMap = map[string]KeyName{
 	"shift+up":   KeyShiftUp,
 	"shift+down": KeyShiftDown,
 	"N":          KeyPrompt,
+	"!":          KeyNewYolo,
 	"enter":      KeyEnter,
 	"o":          KeyEnter,
 	"n":          KeyNew,
@@ -96,6 +98,10 @@ var GlobalkeyBindings = map[KeyName]key.Binding{
 	KeyPrompt: key.NewBinding(
 		key.WithKeys("N"),
 		key.WithHelp("N", "new with prompt"),
+	),
+	KeyNewYolo: key.NewBinding(
+		key.WithKeys("!"),
+		key.WithHelp("!", "new (yolo)"),
 	),
 	KeyCheckout: key.NewBinding(
 		key.WithKeys("c"),

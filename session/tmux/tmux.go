@@ -31,6 +31,8 @@ type TmuxSession struct {
 	// The name of the tmux session and the sanitized name used for tmux commands.
 	sanitizedName string
 	program       string
+	// DangerouslySkipPermissions appends --dangerously-skip-permissions to Claude commands.
+	DangerouslySkipPermissions bool
 	// ptyFactory is used to create a PTY for the tmux session.
 	ptyFactory PtyFactory
 	// cmdExec is used to execute commands in the tmux session.
@@ -60,6 +62,21 @@ type TmuxSession struct {
 const TmuxPrefix = "claudesquad_"
 
 var whiteSpaceRegex = regexp.MustCompile(`\s+`)
+
+// baseProgram returns the base command name from a program string,
+// stripping any path prefix and flags (e.g. "/usr/bin/claude --flag" -> "claude").
+func baseProgram(program string) string {
+	parts := strings.Fields(program)
+	if len(parts) == 0 {
+		return ""
+	}
+	// Get the last path component (e.g. "/usr/bin/claude" -> "claude")
+	base := parts[0]
+	if idx := strings.LastIndex(base, "/"); idx >= 0 {
+		base = base[idx+1:]
+	}
+	return base
+}
 
 func toClaudeSquadTmuxName(str string) string {
 	str = whiteSpaceRegex.ReplaceAllString(str, "")
@@ -94,8 +111,14 @@ func (t *TmuxSession) Start(workDir string) error {
 		return fmt.Errorf("tmux session already exists: %s", t.sanitizedName)
 	}
 
-	// Create a new detached tmux session and start claude in it
-	cmd := exec.Command("tmux", "new-session", "-d", "-s", t.sanitizedName, "-c", workDir, t.program)
+	// Build the program command, appending --dangerously-skip-permissions for Claude if enabled.
+	programCmd := t.program
+	if t.DangerouslySkipPermissions && baseProgram(t.program) == ProgramClaude {
+		programCmd = t.program + " --dangerously-skip-permissions"
+	}
+
+	// Create a new detached tmux session and start the program in it
+	cmd := exec.Command("tmux", "new-session", "-d", "-s", t.sanitizedName, "-c", workDir, programCmd)
 
 	ptmx, err := t.ptyFactory.Start(cmd)
 	if err != nil {
@@ -149,11 +172,12 @@ func (t *TmuxSession) Start(workDir string) error {
 		return fmt.Errorf("error restoring tmux session: %w", err)
 	}
 
-	if strings.HasSuffix(t.program, ProgramClaude) || strings.HasSuffix(t.program, ProgramAider) || strings.HasSuffix(t.program, ProgramGemini) {
+	base := baseProgram(t.program)
+	if base == ProgramClaude || base == ProgramAider || base == ProgramGemini {
 		searchString := "Do you trust the files in this folder?"
 		tapFunc := t.TapEnter
 		maxWaitTime := 30 * time.Second // Much longer timeout for slower systems
-		if !strings.HasSuffix(t.program, ProgramClaude) {
+		if base != ProgramClaude {
 			searchString = "Open documentation url for more info"
 			tapFunc = t.TapDAndEnter
 			maxWaitTime = 45 * time.Second // Aider/Gemini take longer to start
@@ -251,11 +275,12 @@ func (t *TmuxSession) HasUpdated() (updated bool, hasPrompt bool) {
 	}
 
 	// Only set hasPrompt for claude and aider. Use these strings to check for a prompt.
-	if t.program == ProgramClaude {
+	base := baseProgram(t.program)
+	if base == ProgramClaude {
 		hasPrompt = strings.Contains(content, "No, and tell Claude what to do differently")
-	} else if strings.HasPrefix(t.program, ProgramAider) {
+	} else if base == ProgramAider {
 		hasPrompt = strings.Contains(content, "(Y)es/(N)o/(D)on't ask again")
-	} else if strings.HasPrefix(t.program, ProgramGemini) {
+	} else if base == ProgramGemini {
 		hasPrompt = strings.Contains(content, "Yes, allow once")
 	}
 

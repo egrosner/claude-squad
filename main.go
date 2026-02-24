@@ -18,10 +18,11 @@ import (
 )
 
 var (
-	version     = "1.0.14"
-	programFlag string
-	autoYesFlag bool
-	daemonFlag  bool
+	version                        = "1.0.14"
+	programFlag                    string
+	autoYesFlag                    bool
+	dangerouslySkipPermissionsFlag bool
+	daemonFlag                     bool
 	rootCmd     = &cobra.Command{
 		Use:   "claude-squad",
 		Short: "Claude Squad - Manage multiple AI agents like Claude Code, Aider, Codex, and Amp.",
@@ -59,6 +60,11 @@ var (
 			if autoYesFlag {
 				autoYes = true
 			}
+			// DangerouslySkipPermissions flag overrides config
+			dangerouslySkipPermissions := cfg.DangerouslySkipPermissions
+			if dangerouslySkipPermissionsFlag {
+				dangerouslySkipPermissions = true
+			}
 			if autoYes {
 				defer func() {
 					if err := daemon.LaunchDaemon(); err != nil {
@@ -71,7 +77,7 @@ var (
 				log.ErrorLog.Printf("failed to stop daemon: %v", err)
 			}
 
-			return app.Run(ctx, program, autoYes)
+			return app.Run(ctx, program, autoYes, dangerouslySkipPermissions)
 		},
 	}
 
@@ -148,6 +154,8 @@ func init() {
 		"Program to run in new instances (e.g. 'aider --model ollama_chat/gemma3:1b')")
 	rootCmd.Flags().BoolVarP(&autoYesFlag, "autoyes", "y", false,
 		"[experimental] If enabled, all instances will automatically accept prompts")
+	rootCmd.Flags().BoolVar(&dangerouslySkipPermissionsFlag, "dangerously-skip-permissions", false,
+		"Pass --dangerously-skip-permissions to Claude instances, skipping all permission prompts")
 	rootCmd.Flags().BoolVar(&daemonFlag, "daemon", false, "Run a program that loads all sessions"+
 		" and runs autoyes mode on them.")
 

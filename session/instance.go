@@ -49,6 +49,8 @@ type Instance struct {
 	UpdatedAt time.Time
 	// AutoYes is true if the instance should automatically press enter when prompted.
 	AutoYes bool
+	// DangerouslySkipPermissions passes --dangerously-skip-permissions to Claude.
+	DangerouslySkipPermissions bool
 	// Prompt is the initial prompt to pass to the instance on startup
 	Prompt string
 
@@ -67,16 +69,17 @@ type Instance struct {
 // ToInstanceData converts an Instance to its serializable form
 func (i *Instance) ToInstanceData() InstanceData {
 	data := InstanceData{
-		Title:     i.Title,
-		Path:      i.Path,
-		Branch:    i.Branch,
-		Status:    i.Status,
-		Height:    i.Height,
-		Width:     i.Width,
-		CreatedAt: i.CreatedAt,
-		UpdatedAt: time.Now(),
-		Program:   i.Program,
-		AutoYes:   i.AutoYes,
+		Title:                      i.Title,
+		Path:                       i.Path,
+		Branch:                     i.Branch,
+		Status:                     i.Status,
+		Height:                     i.Height,
+		Width:                      i.Width,
+		CreatedAt:                  i.CreatedAt,
+		UpdatedAt:                  time.Now(),
+		Program:                    i.Program,
+		AutoYes:                    i.AutoYes,
+		DangerouslySkipPermissions: i.DangerouslySkipPermissions,
 	}
 
 	// Only include worktree data if gitWorktree is initialized
@@ -105,15 +108,16 @@ func (i *Instance) ToInstanceData() InstanceData {
 // FromInstanceData creates a new Instance from serialized data
 func FromInstanceData(data InstanceData) (*Instance, error) {
 	instance := &Instance{
-		Title:     data.Title,
-		Path:      data.Path,
-		Branch:    data.Branch,
-		Status:    data.Status,
-		Height:    data.Height,
-		Width:     data.Width,
-		CreatedAt: data.CreatedAt,
-		UpdatedAt: data.UpdatedAt,
-		Program:   data.Program,
+		Title:                      data.Title,
+		Path:                       data.Path,
+		Branch:                     data.Branch,
+		Status:                     data.Status,
+		Height:                     data.Height,
+		Width:                      data.Width,
+		CreatedAt:                  data.CreatedAt,
+		UpdatedAt:                  data.UpdatedAt,
+		Program:                    data.Program,
+		DangerouslySkipPermissions: data.DangerouslySkipPermissions,
 		gitWorktree: git.NewGitWorktreeFromStorage(
 			data.Worktree.RepoPath,
 			data.Worktree.WorktreePath,
@@ -150,6 +154,8 @@ type InstanceOptions struct {
 	Program string
 	// If AutoYes is true, then
 	AutoYes bool
+	// DangerouslySkipPermissions passes --dangerously-skip-permissions to Claude.
+	DangerouslySkipPermissions bool
 }
 
 func NewInstance(opts InstanceOptions) (*Instance, error) {
@@ -162,15 +168,16 @@ func NewInstance(opts InstanceOptions) (*Instance, error) {
 	}
 
 	return &Instance{
-		Title:     opts.Title,
-		Status:    Ready,
-		Path:      absPath,
-		Program:   opts.Program,
-		Height:    0,
-		Width:     0,
-		CreatedAt: t,
-		UpdatedAt: t,
-		AutoYes:   false,
+		Title:                      opts.Title,
+		Status:                     Ready,
+		Path:                       absPath,
+		Program:                    opts.Program,
+		Height:                     0,
+		Width:                      0,
+		CreatedAt:                  t,
+		UpdatedAt:                  t,
+		AutoYes:                    false,
+		DangerouslySkipPermissions: opts.DangerouslySkipPermissions,
 	}, nil
 }
 
@@ -198,6 +205,7 @@ func (i *Instance) Start(firstTimeSetup bool) error {
 	} else {
 		// Create new tmux session
 		tmuxSession = tmux.NewTmuxSession(i.Title, i.Program)
+		tmuxSession.DangerouslySkipPermissions = i.DangerouslySkipPermissions
 	}
 	i.tmuxSession = tmuxSession
 

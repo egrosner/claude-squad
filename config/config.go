@@ -36,6 +36,8 @@ type Config struct {
 	DaemonPollInterval int `json:"daemon_poll_interval"`
 	// BranchPrefix is the prefix used for git branches created by the application.
 	BranchPrefix string `json:"branch_prefix"`
+	// DangerouslySkipPermissions passes --dangerously-skip-permissions to Claude instances.
+	DangerouslySkipPermissions bool `json:"dangerously_skip_permissions"`
 }
 
 // DefaultConfig returns the default configuration
