@@ -128,6 +128,11 @@ func (w *TabbedWindow) ResetPreviewToNormalMode(instance *session.Instance) erro
 	return w.preview.ResetToNormalMode(instance)
 }
 
+// ResetPreviewScroll exits scroll mode without fetching content (used on instance switch)
+func (w *TabbedWindow) ResetPreviewScroll() {
+	w.preview.ResetScroll()
+}
+
 // Add these new methods for handling scroll events
 func (w *TabbedWindow) ScrollUp() {
 	if w.activeTab == PreviewTab {

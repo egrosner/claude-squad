@@ -173,7 +173,10 @@ func (t *TmuxSession) Start(workDir string) error {
 	}
 
 	base := baseProgram(t.program)
-	if base == ProgramClaude || base == ProgramAider || base == ProgramGemini {
+	// Skip trust screen detection for Claude with --dangerously-skip-permissions
+	// since the flag causes Claude to bypass the trust prompt entirely.
+	skipTrustScreen := t.DangerouslySkipPermissions && base == ProgramClaude
+	if !skipTrustScreen && (base == ProgramClaude || base == ProgramAider || base == ProgramGemini) {
 		searchString := "Do you trust the files in this folder?"
 		tapFunc := t.TapEnter
 		maxWaitTime := 30 * time.Second // Much longer timeout for slower systems

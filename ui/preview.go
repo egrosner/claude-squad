@@ -245,6 +245,15 @@ func (p *PreviewPane) ScrollDown(instance *session.Instance) error {
 	return nil
 }
 
+// ResetScroll exits scroll mode without fetching content (used when switching instances)
+func (p *PreviewPane) ResetScroll() {
+	if p.isScrolling {
+		p.isScrolling = false
+		p.viewport.SetContent("")
+		p.viewport.GotoTop()
+	}
+}
+
 // ResetToNormalMode exits scroll mode and returns to normal mode
 func (p *PreviewPane) ResetToNormalMode(instance *session.Instance) error {
 	if instance == nil || instance.Status == session.Paused {

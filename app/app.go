@@ -225,6 +225,10 @@ func (m *home) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, tickUpdateMetadataCmd
 	case tea.MouseMsg:
+		// Ignore mouse events during modal states where scroll can't be undone
+		if m.state != stateDefault {
+			return m, nil
+		}
 		// Handle mouse wheel events for scrolling the diff/preview pane
 		if msg.Action == tea.MouseActionPress {
 			if msg.Button == tea.MouseButtonWheelDown || msg.Button == tea.MouseButtonWheelUp {
@@ -532,9 +536,11 @@ func (m *home) handleKeyPress(msg tea.KeyMsg) (mod tea.Model, cmd tea.Cmd) {
 
 		return m, nil
 	case keys.KeyUp:
+		m.tabbedWindow.ResetPreviewScroll()
 		m.list.Up()
 		return m, m.instanceChanged()
 	case keys.KeyDown:
+		m.tabbedWindow.ResetPreviewScroll()
 		m.list.Down()
 		return m, m.instanceChanged()
 	case keys.KeyShiftUp:
