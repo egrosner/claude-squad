@@ -18,14 +18,14 @@ import (
 )
 
 var (
-	version                        = "1.0.14"
+	version                        = "1.0.15"
 	programFlag                    string
 	autoYesFlag                    bool
 	dangerouslySkipPermissionsFlag bool
 	daemonFlag                     bool
 	rootCmd     = &cobra.Command{
-		Use:   "claude-squad",
-		Short: "Claude Squad - Manage multiple AI agents like Claude Code, Aider, Codex, and Amp.",
+		Use:     "claude-squad",
+		Short:   "Claude Squad - Manage multiple AI agents like Claude Code, Aider, Codex, and Amp.",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := context.Background()
 			log.Initialize(daemonFlag)
@@ -144,12 +144,14 @@ var (
 		Short: "Print the version number of claude-squad",
 		Run: func(cmd *cobra.Command, args []string) {
 			fmt.Printf("claude-squad version %s\n", version)
-			fmt.Printf("https://github.com/smtg-ai/claude-squad/releases/tag/v%s\n", version)
+			fmt.Printf("https://github.com/egrosner/claude-squad/releases/tag/v%s\n", version)
 		},
 	}
 )
 
 func init() {
+	rootCmd.Version = version
+
 	rootCmd.Flags().StringVarP(&programFlag, "program", "p", "",
 		"Program to run in new instances (e.g. 'aider --model ollama_chat/gemma3:1b')")
 	rootCmd.Flags().BoolVarP(&autoYesFlag, "autoyes", "y", false,
